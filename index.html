@@ -47,7 +47,7 @@
 
           source.connect(processor);
           processor.connect(audioCtx.destination);
-          status.textContent = "Status: Streaming live audio...";
+          status.textContent = `Status: Streaming (${audioCtx.sampleRate} Hz)...`;
           document.getElementById("startBtn").disabled = true;
           document.getElementById("stopBtn").disabled = false;
         } catch (err) {
