@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Phone Mic to PC</title>
 </head>
 <body>
-  <h3>ส่งไมค์มือถือเข้าคอม</h3>
+  <h3>Phone Mic to PC</h3>
   <label>PC IP: <input id="ip" value="192.168.1.50" /></label>
-  <button id="startBtn">เริ่มส่งเสียง</button>
-  <button id="stopBtn" disabled>หยุด</button>
-  <p id="status">สถานะ: พร้อม</p>
+  <button id="startBtn">Start Streaming</button>
+  <button id="stopBtn" disabled>Stop</button>
+  <p id="status">Status: Ready</p>
 
   <script>
     let ws, audioCtx, source, processor, mediaStream;
@@ -23,36 +23,47 @@
       ws.binaryType = "arraybuffer";
 
       ws.onopen = async () => {
-        status.textContent = "สถานะ: เชื่อมต่อแล้ว กำลังขอสิทธิ์ไมค์...";
-        mediaStream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true },
-          video: false
-        });
+        status.textContent = "Status: Connected. Requesting microphone access...";
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true },
+            video: false
+          });
 
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
-        source = audioCtx.createMediaStreamSource(mediaStream);
-        processor = audioCtx.createScriptProcessor(1024, 1, 1);
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+          source = audioCtx.createMediaStreamSource(mediaStream);
+          processor = audioCtx.createScriptProcessor(1024, 1, 1);
 
-        processor.onaudioprocess = (e) => {
-          if (ws.readyState !== WebSocket.OPEN) return;
-          const input = e.inputBuffer.getChannelData(0);
-          const pcm16 = new Int16Array(input.length);
-          for (let i = 0; i < input.length; i++) {
-            const s = Math.max(-1, Math.min(1, input[i]));
-            pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
-          }
-          ws.send(pcm16.buffer);
-        };
+          processor.onaudioprocess = (e) => {
+            if (ws.readyState !== WebSocket.OPEN) return;
+            const input = e.inputBuffer.getChannelData(0);
+            const pcm16 = new Int16Array(input.length);
+            for (let i = 0; i < input.length; i++) {
+              const s = Math.max(-1, Math.min(1, input[i]));
+              pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+            }
+            ws.send(pcm16.buffer);
+          };
 
-        source.connect(processor);
-        processor.connect(audioCtx.destination);
-        status.textContent = "สถานะ: กำลังส่งเสียงสด...";
-        document.getElementById("startBtn").disabled = true;
-        document.getElementById("stopBtn").disabled = false;
+          source.connect(processor);
+          processor.connect(audioCtx.destination);
+          status.textContent = "Status: Streaming live audio...";
+          document.getElementById("startBtn").disabled = true;
+          document.getElementById("stopBtn").disabled = false;
+        } catch (err) {
+          status.textContent = `Status: Microphone error - ${err.message}`;
+          ws.close();
+        }
+      };
+
+      ws.onerror = () => {
+        status.textContent = "Status: WebSocket connection error";
       };
 
       ws.onclose = () => {
-        status.textContent = "สถานะ: ตัดการเชื่อมต่อ";
+        status.textContent = "Status: Disconnected";
+        document.getElementById("startBtn").disabled = false;
+        document.getElementById("stopBtn").disabled = true;
       };
     };
 
@@ -62,7 +73,7 @@
       audioCtx?.close();
       mediaStream?.getTracks().forEach((t) => t.stop());
       ws?.close();
-      document.getElementById("status").textContent = "สถานะ: หยุดแล้ว";
+      document.getElementById("status").textContent = "Status: Stopped";
       document.getElementById("startBtn").disabled = false;
       document.getElementById("stopBtn").disabled = true;
     };
