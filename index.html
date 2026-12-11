@@ -30,7 +30,7 @@
             video: false
           });
 
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
           source = audioCtx.createMediaStreamSource(mediaStream);
           processor = audioCtx.createScriptProcessor(1024, 1, 1);
 
