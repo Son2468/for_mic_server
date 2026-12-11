@@ -32,7 +32,7 @@
 
           audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
           source = audioCtx.createMediaStreamSource(mediaStream);
-          processor = audioCtx.createScriptProcessor(1024, 1, 1);
+          processor = audioCtx.createScriptProcessor(4096, 1, 1);
 
           processor.onaudioprocess = (e) => {
             if (ws.readyState !== WebSocket.OPEN) return;
@@ -46,7 +46,6 @@
           };
 
           source.connect(processor);
-          processor.connect(audioCtx.destination);
           status.textContent = `Status: Streaming (${audioCtx.sampleRate} Hz)...`;
           document.getElementById("startBtn").disabled = true;
           document.getElementById("stopBtn").disabled = false;
